@@ -18,7 +18,7 @@ class ServiceSetuApp extends ConsumerWidget {
       theme: AppTheme.build(dark: false, brand: brand),
       darkTheme: AppTheme.build(dark: true, brand: brand),
       themeMode: ref.watch(darkModeProvider) ? ThemeMode.dark : ThemeMode.light,
-      themeAnimationDuration: const Duration(milliseconds: 200),
+      themeAnimationDuration: const Duration(milliseconds: 220),
       locale: Locale(ref.watch(languageProvider)),
       supportedLocales: const [Locale('en'), Locale('hi')],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,

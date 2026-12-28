@@ -146,7 +146,13 @@ class _AppShellState extends ConsumerState<AppShell> {
                         IconButton(
                           tooltip: tr(context, 'Notifications'),
                           onPressed: () => _notifications(context, state),
-                          icon: const Icon(Icons.notifications_none_outlined),
+                          icon: Badge(
+                            isLabelVisible: state.unreadNotificationsCount > 0,
+                            smallSize: 8,
+                            child: const Icon(
+                              Icons.notifications_none_outlined,
+                            ),
+                          ),
                         ),
                         if (!mobile) ...[
                           const SizedBox(width: 16),
@@ -283,7 +289,9 @@ class _AppShellState extends ConsumerState<AppShell> {
                           child: ConstrainedBox(
                             constraints: const BoxConstraints(maxWidth: 1500),
                             child: AnimatedSwitcher(
-                              duration: const Duration(milliseconds: 200),
+                              duration: MediaQuery.disableAnimationsOf(context)
+                                  ? Duration.zero
+                                  : const Duration(milliseconds: 200),
                               child: KeyedSubtree(
                                 key: ValueKey(
                                   '${widget.path}-${state.businessId}-${state.role.name}',
@@ -352,8 +360,10 @@ class _AppShellState extends ConsumerState<AppShell> {
     int current,
     bool rail,
   ) => AnimatedContainer(
-    duration: const Duration(milliseconds: 200),
-    width: rail ? 84 : 232,
+    duration: MediaQuery.disableAnimationsOf(context)
+        ? Duration.zero
+        : const Duration(milliseconds: 200),
+    width: rail ? 84 : 236,
     decoration: BoxDecoration(
       color: Theme.of(context).colorScheme.surface,
       border: Border(right: BorderSide(color: Theme.of(context).dividerColor)),
@@ -428,14 +438,30 @@ class _AppShellState extends ConsumerState<AppShell> {
                         onTap: () => context.go(entries[i].path),
                         child: Padding(
                           padding: EdgeInsets.symmetric(
-                            horizontal: rail ? 16 : 14,
-                            vertical: 16,
+                            horizontal: rail ? 16 : 12,
+                            vertical: 14,
                           ),
                           child: Row(
                             children: [
+                              if (!rail)
+                                AnimatedContainer(
+                                  duration:
+                                      MediaQuery.disableAnimationsOf(context)
+                                      ? Duration.zero
+                                      : const Duration(milliseconds: 180),
+                                  width: 3,
+                                  height: current == i ? 18 : 0,
+                                  margin: const EdgeInsets.only(right: 10),
+                                  decoration: BoxDecoration(
+                                    color: Theme.of(context)
+                                        .colorScheme
+                                        .primary,
+                                    borderRadius: BorderRadius.circular(99),
+                                  ),
+                                ),
                               Icon(
                                 entries[i].icon,
-                                size: 21,
+                                size: 20,
                                 color: current == i
                                     ? Theme.of(context).colorScheme.primary
                                     : Theme.of(context)
@@ -444,18 +470,23 @@ class _AppShellState extends ConsumerState<AppShell> {
                               ),
                               if (!rail) ...[
                                 const SizedBox(width: 12),
-                                Text(
-                                  tr(context, entries[i].label),
-                                  style: TextStyle(
-                                    fontSize: 13,
-                                    fontWeight: current == i
-                                        ? FontWeight.w600
-                                        : FontWeight.w500,
-                                    color: current == i
-                                        ? Theme.of(context).colorScheme.primary
-                                        : Theme.of(context)
-                                              .colorScheme
-                                              .onSurfaceVariant,
+                                Expanded(
+                                  child: Text(
+                                    tr(context, entries[i].label),
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      fontSize: 13,
+                                      fontWeight: current == i
+                                          ? FontWeight.w600
+                                          : FontWeight.w500,
+                                      color: current == i
+                                          ? Theme.of(context)
+                                                .colorScheme
+                                                .primary
+                                          : Theme.of(context)
+                                                .colorScheme
+                                                .onSurfaceVariant,
+                                    ),
                                   ),
                                 ),
                               ],

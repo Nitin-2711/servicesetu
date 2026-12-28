@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../shared/data/demo_store.dart';
 import '../../shared/domain/models.dart';
+import '../../core/theme/design_tokens.dart';
 import '../../core/utils/format.dart';
 import '../../core/widgets/components.dart';
 import '../../l10n/strings.dart';
@@ -222,69 +223,80 @@ class MetricCard extends StatelessWidget {
     final color = amber
         ? const Color(0xffb45309)
         : Theme.of(context).colorScheme.primary;
+    final dark = Theme.of(context).brightness == Brightness.dark;
     return SizedBox(
       width: width,
-      child: Card(
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(16),
-          child: Padding(
-            padding: EdgeInsets.all(compact ? 16 : 20),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                if (compact) ...[
-                  Icon(icon, size: 20, color: color),
-                  const SizedBox(height: 12),
-                  ConstrainedBox(
-                    constraints: const BoxConstraints(minHeight: 34),
+      child: Container(
+        decoration: BoxDecoration(
+          color: Theme.of(context).colorScheme.surface,
+          borderRadius: BorderRadius.circular(AppTokens.radiusLg),
+          border: Border.all(color: Theme.of(context).dividerColor),
+          boxShadow: AppTokens.shadowSm(dark: dark),
+        ),
+        child: Material(
+          color: Colors.transparent,
+          borderRadius: BorderRadius.circular(AppTokens.radiusLg),
+          child: InkWell(
+            onTap: onTap,
+            borderRadius: BorderRadius.circular(AppTokens.radiusLg),
+            child: Padding(
+              padding: EdgeInsets.all(compact ? 16 : 20),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (compact) ...[
+                    Icon(icon, size: 20, color: color),
+                    const SizedBox(height: 12),
+                    ConstrainedBox(
+                      constraints: const BoxConstraints(minHeight: 34),
+                      child: Text(
+                        title,
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                    ),
+                  ] else
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            title,
+                            style: Theme.of(context).textTheme.bodySmall,
+                          ),
+                        ),
+                        Container(
+                          padding: const EdgeInsets.all(8),
+                          decoration: BoxDecoration(
+                            color: color.withValues(alpha: .08),
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: Icon(icon, size: 18, color: color),
+                        ),
+                      ],
+                    ),
+                  SizedBox(height: compact ? 8 : 16),
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
                     child: Text(
-                      title,
-                      style: Theme.of(context).textTheme.bodySmall,
+                      value,
+                      style: compact
+                          ? Theme.of(context).textTheme.headlineMedium
+                          : Theme.of(context).textTheme.headlineLarge,
                     ),
                   ),
-                ] else
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          title,
-                          style: Theme.of(context).textTheme.bodySmall,
-                        ),
+                  const SizedBox(height: 8),
+                  if (compact)
+                    ConstrainedBox(
+                      constraints: const BoxConstraints(minHeight: 34),
+                      child: Text(
+                        note,
+                        style: Theme.of(context).textTheme.bodySmall,
                       ),
-                      Container(
-                        padding: const EdgeInsets.all(8),
-                        decoration: BoxDecoration(
-                          color: color.withValues(alpha: .08),
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                        child: Icon(icon, size: 18, color: color),
-                      ),
-                    ],
-                  ),
-                SizedBox(height: compact ? 8 : 16),
-                FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: Alignment.centerLeft,
-                  child: Text(
-                    value,
-                    style: compact
-                        ? Theme.of(context).textTheme.headlineMedium
-                        : Theme.of(context).textTheme.headlineLarge,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                if (compact)
-                  ConstrainedBox(
-                    constraints: const BoxConstraints(minHeight: 34),
-                    child: Text(
-                      note,
-                      style: Theme.of(context).textTheme.bodySmall,
-                    ),
-                  )
-                else
-                  Text(note, style: Theme.of(context).textTheme.bodySmall),
-              ],
+                    )
+                  else
+                    Text(note, style: Theme.of(context).textTheme.bodySmall),
+                ],
+              ),
             ),
           ),
         ),

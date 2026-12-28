@@ -15,6 +15,7 @@ class _SignInPageState extends ConsumerState<SignInPage> {
   final _passwordController = TextEditingController();
   final _nameController = TextEditingController();
   bool _creatingAccount = false;
+  bool _obscurePassword = true;
 
   @override
   void dispose() {
@@ -119,17 +120,58 @@ class _SignInPageState extends ConsumerState<SignInPage> {
                       TextField(
                         controller: _passwordController,
                         enabled: !loading,
-                        obscureText: true,
+                        obscureText: _obscurePassword,
                         onSubmitted: (_) => loading ? null : _submit(),
-                        decoration: const InputDecoration(
+                        decoration: InputDecoration(
                           labelText: 'Password',
+                          suffixIcon: IconButton(
+                            tooltip: _obscurePassword
+                                ? 'Show password'
+                                : 'Hide password',
+                            onPressed: () => setState(
+                              () => _obscurePassword = !_obscurePassword,
+                            ),
+                            icon: Icon(
+                              _obscurePassword
+                                  ? Icons.visibility_outlined
+                                  : Icons.visibility_off_outlined,
+                              size: 18,
+                            ),
+                          ),
                         ),
                       ),
                       if (auth.error != null) ...[
                         const SizedBox(height: 12),
-                        Text(
-                          auth.error!,
-                          style: TextStyle(color: theme.colorScheme.error),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 10,
+                          ),
+                          decoration: BoxDecoration(
+                            color: theme.colorScheme.error.withValues(
+                              alpha: 0.08,
+                            ),
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: Row(
+                            children: [
+                              Icon(
+                                Icons.error_outline,
+                                size: 16,
+                                color: theme.colorScheme.error,
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Text(
+                                  auth.error!,
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    color: theme.colorScheme.error,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
                       ],
                       const SizedBox(height: 20),

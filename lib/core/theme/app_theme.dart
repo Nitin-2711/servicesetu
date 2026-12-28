@@ -1,96 +1,233 @@
 import 'package:flutter/material.dart';
 
+import 'design_tokens.dart';
+
 class AppTheme {
   static ThemeData build({required bool dark, required Color brand}) {
+    final primary = dark ? AppTokens.darkPrimary : brand;
+    final surface = dark ? AppTokens.darkSurface : AppTokens.lightSurface;
+    final bg = dark ? AppTokens.darkBackground : AppTokens.lightBackground;
+    final border = dark ? AppTokens.darkBorder : AppTokens.lightBorder;
+    final textPrimary = dark
+        ? AppTokens.darkTextPrimary
+        : AppTokens.lightTextPrimary;
+    final textSecondary = dark
+        ? AppTokens.darkTextSecondary
+        : AppTokens.lightTextSecondary;
+
     final scheme =
         ColorScheme.fromSeed(
           seedColor: brand,
           brightness: dark ? Brightness.dark : Brightness.light,
         ).copyWith(
-          primary: dark ? const Color(0xff34d399) : brand,
-          surface: dark ? const Color(0xff192620) : Colors.white,
-          onSurface: dark ? const Color(0xfff1f5f3) : const Color(0xff17211d),
+          primary: primary,
+          onPrimary: dark ? AppTokens.darkBackground : Colors.white,
+          secondary: dark ? AppTokens.darkPrimary : AppTokens.accent,
+          surface: surface,
+          surfaceContainerHighest: dark
+              ? AppTokens.darkElevated
+              : AppTokens.softMint,
+          onSurface: textPrimary,
+          onSurfaceVariant: textSecondary,
+          outline: border,
+          outlineVariant: border,
+          error: dark ? const Color(0xfff87171) : AppTokens.error,
         );
+
+    final baseText = TextTheme(
+      headlineLarge: TextStyle(
+        fontSize: 28,
+        fontWeight: FontWeight.w700,
+        letterSpacing: -1.0,
+        height: 1.15,
+        color: textPrimary,
+      ),
+      headlineMedium: TextStyle(
+        fontSize: 22,
+        fontWeight: FontWeight.w700,
+        letterSpacing: -0.6,
+        height: 1.2,
+        color: textPrimary,
+      ),
+      headlineSmall: TextStyle(
+        fontSize: 19,
+        fontWeight: FontWeight.w700,
+        letterSpacing: -0.4,
+        color: textPrimary,
+      ),
+      titleLarge: TextStyle(
+        fontSize: 16,
+        fontWeight: FontWeight.w600,
+        letterSpacing: -0.25,
+        color: textPrimary,
+      ),
+      titleMedium: TextStyle(
+        fontSize: 14,
+        fontWeight: FontWeight.w600,
+        letterSpacing: -0.1,
+        color: textPrimary,
+      ),
+      titleSmall: TextStyle(
+        fontSize: 13,
+        fontWeight: FontWeight.w600,
+        color: textPrimary,
+      ),
+      bodyMedium: TextStyle(fontSize: 13, height: 1.5, color: textPrimary),
+      bodySmall: TextStyle(fontSize: 12, height: 1.4, color: textSecondary),
+      labelMedium: TextStyle(
+        fontSize: 12,
+        fontWeight: FontWeight.w600,
+        color: textSecondary,
+      ),
+    );
+
     return ThemeData(
       useMaterial3: true,
       colorScheme: scheme,
       fontFamily: 'Inter',
       fontFamilyFallback: const ['NotoSansDevanagari'],
-      scaffoldBackgroundColor: dark
-          ? const Color(0xff101a16)
-          : const Color(0xfff8faf9),
+      scaffoldBackgroundColor: bg,
       visualDensity: VisualDensity.standard,
-      textTheme: const TextTheme(
-        headlineLarge: TextStyle(
-          fontSize: 30,
-          fontWeight: FontWeight.w700,
-          letterSpacing: -1.2,
-        ),
-        headlineMedium: TextStyle(
-          fontSize: 24,
-          fontWeight: FontWeight.w700,
-          letterSpacing: -.7,
-        ),
-        titleLarge: TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
-        titleMedium: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
-        bodyMedium: TextStyle(fontSize: 13, height: 1.5),
-        bodySmall: TextStyle(fontSize: 12, height: 1.4),
-      ),
-      dividerColor: dark ? const Color(0xff2b3b32) : const Color(0xffe8eeea),
+      textTheme: baseText,
+      dividerColor: border,
+      dividerTheme: DividerThemeData(color: border, thickness: 1, space: 1),
       cardTheme: CardThemeData(
         elevation: 0,
         margin: EdgeInsets.zero,
-        color: scheme.surface,
+        color: surface,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
-          side: BorderSide(
-            color: dark ? const Color(0xff2b3b32) : const Color(0xffe5ebe7),
+          borderRadius: BorderRadius.circular(AppTokens.radiusLg),
+          side: BorderSide(color: border),
+        ),
+      ),
+      dialogTheme: DialogThemeData(
+        backgroundColor: dark ? AppTokens.darkElevated : surface,
+        elevation: dark ? 0 : 8,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppTokens.radiusXl),
+          side: BorderSide(color: border),
+        ),
+      ),
+      bottomSheetTheme: BottomSheetThemeData(
+        backgroundColor: dark ? AppTokens.darkElevated : surface,
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(
+            top: Radius.circular(AppTokens.radiusXl),
           ),
         ),
       ),
+      chipTheme: ChipThemeData(
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+        ),
+        side: BorderSide(color: border),
+        selectedColor: primary.withValues(alpha: dark ? 0.18 : 0.11),
+        labelStyle: TextStyle(
+          fontFamily: 'Inter',
+          fontSize: 12,
+          fontWeight: FontWeight.w500,
+          color: textPrimary,
+        ),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: dark ? const Color(0xff101a16) : const Color(0xfff8faf9),
+        fillColor: dark ? AppTokens.darkBackground : const Color(0xfffafbfa),
         contentPadding: const EdgeInsets.symmetric(
-          horizontal: 16,
-          vertical: 16,
+          horizontal: 14,
+          vertical: 14,
         ),
+        hintStyle: TextStyle(color: textSecondary, fontSize: 13),
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide.none,
+          borderRadius: BorderRadius.circular(AppTokens.radiusMd),
+          borderSide: BorderSide(color: border),
         ),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(
-            color: dark ? const Color(0xff2b3b32) : const Color(0xffe5ebe7),
-          ),
+          borderRadius: BorderRadius.circular(AppTokens.radiusMd),
+          borderSide: BorderSide(color: border),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(AppTokens.radiusMd),
+          borderSide: BorderSide(color: primary, width: 1.5),
+        ),
+        errorBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(AppTokens.radiusMd),
+          borderSide: BorderSide(color: scheme.error),
         ),
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
-          minimumSize: const Size(48, 48),
+          minimumSize: const Size(48, 46),
+          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+          elevation: 0,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(AppTokens.radiusMd),
           ),
           textStyle: const TextStyle(
             fontFamily: 'Inter',
+            fontSize: 13,
             fontWeight: FontWeight.w600,
           ),
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
-          minimumSize: const Size(48, 48),
+          minimumSize: const Size(48, 46),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          side: BorderSide(color: border),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(AppTokens.radiusMd),
+          ),
+          textStyle: const TextStyle(
+            fontFamily: 'Inter',
+            fontSize: 13,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+      ),
+      textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(
+          minimumSize: const Size(48, 44),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+          ),
+          textStyle: const TextStyle(
+            fontFamily: 'Inter',
+            fontSize: 13,
+            fontWeight: FontWeight.w600,
           ),
         ),
       ),
       snackBarTheme: SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        backgroundColor: dark ? AppTokens.darkElevated : AppTokens.deepEmerald,
+        contentTextStyle: const TextStyle(
+          fontFamily: 'Inter',
+          fontSize: 13,
+          color: Colors.white,
+        ),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppTokens.radiusMd),
+        ),
       ),
-      navigationBarTheme: const NavigationBarThemeData(height: 72),
+      navigationBarTheme: NavigationBarThemeData(
+        height: 70,
+        backgroundColor: surface,
+        indicatorColor: primary.withValues(alpha: dark ? 0.2 : 0.12),
+        elevation: 0,
+        labelTextStyle: WidgetStateProperty.resolveWith(
+          (states) => TextStyle(
+            fontFamily: 'Inter',
+            fontSize: 11,
+            fontWeight: states.contains(WidgetState.selected)
+                ? FontWeight.w600
+                : FontWeight.w500,
+            color: states.contains(WidgetState.selected)
+                ? primary
+                : textSecondary,
+          ),
+        ),
+      ),
       pageTransitionsTheme: const PageTransitionsTheme(
         builders: {
           TargetPlatform.android: FadeForwardsPageTransitionsBuilder(),

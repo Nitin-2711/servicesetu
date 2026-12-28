@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../shared/data/demo_store.dart';
 import '../../shared/domain/models.dart';
+import '../../core/theme/design_tokens.dart';
 import '../../core/widgets/components.dart';
 import '../../core/widgets/editor_dialog.dart';
 import 'preferences.dart';
@@ -46,6 +47,107 @@ class SettingsPage extends ConsumerWidget {
                   }
                 },
               ),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Expanded(
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(AppTokens.radiusMd),
+                      onTap: () =>
+                          ref.read(darkModeProvider.notifier).set(false),
+                      child: AnimatedContainer(
+                        duration: AppTokens.fast,
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: AppTokens.lightBackground,
+                          borderRadius: BorderRadius.circular(
+                            AppTokens.radiusMd,
+                          ),
+                          border: Border.all(
+                            color: !ref.watch(darkModeProvider)
+                                ? Theme.of(context).colorScheme.primary
+                                : AppTokens.lightBorder,
+                            width: !ref.watch(darkModeProvider) ? 1.8 : 1,
+                          ),
+                        ),
+                        child: Row(
+                          children: [
+                            Container(
+                              width: 22,
+                              height: 22,
+                              decoration: const BoxDecoration(
+                                color: AppTokens.lightPrimary,
+                                shape: BoxShape.circle,
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            const Flexible(
+                              child: Text(
+                                'Light · Ivory',
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  color: AppTokens.lightTextPrimary,
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(AppTokens.radiusMd),
+                      onTap: () =>
+                          ref.read(darkModeProvider.notifier).set(true),
+                      child: AnimatedContainer(
+                        duration: AppTokens.fast,
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: AppTokens.darkBackground,
+                          borderRadius: BorderRadius.circular(
+                            AppTokens.radiusMd,
+                          ),
+                          border: Border.all(
+                            color: ref.watch(darkModeProvider)
+                                ? Theme.of(context).colorScheme.primary
+                                : AppTokens.darkBorder,
+                            width: ref.watch(darkModeProvider) ? 1.8 : 1,
+                          ),
+                        ),
+                        child: Row(
+                          children: [
+                            Container(
+                              width: 22,
+                              height: 22,
+                              decoration: const BoxDecoration(
+                                color: AppTokens.darkPrimary,
+                                shape: BoxShape.circle,
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            const Flexible(
+                              child: Text(
+                                'Dark · Obsidian',
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  color: AppTokens.darkTextPrimary,
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
               const Divider(),
               DropdownButtonFormField<String>(
                 decoration: const InputDecoration(
@@ -127,10 +229,10 @@ class SettingsPage extends ConsumerWidget {
                   spacing: 12,
                   children: [
                     for (final color in const [
-                      Color(0xff047857),
+                      Color(0xff6246e5),
                       Color(0xff0369a1),
-                      Color(0xff6d28d9),
-                      Color(0xffa16207),
+                      Color(0xff7c3aed),
+                      Color(0xffc2410c),
                     ])
                       IconButton.filled(
                         tooltip:
@@ -177,7 +279,7 @@ class SettingsPage extends ConsumerWidget {
               ),
               SizedBox(height: 8),
               Text(
-                'ServiceSetu · Phase 1\nBusiness records are fictional and live in memory. Reloading restores the sample data. Theme and language preferences persist locally. No account, payment or network connection is needed.\n\nAuthentication, server permissions and production connections arrive in the next phases.',
+                'ServiceSetu · Royal Indigo Edition\nBusiness records are fictional and live in memory. Reloading restores sample data. Theme and language preferences persist locally.',
               ),
             ],
           ),

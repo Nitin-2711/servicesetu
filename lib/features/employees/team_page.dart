@@ -58,6 +58,7 @@ class TeamPage extends ConsumerWidget {
                             ? '${state.tenantJobs.where((j) => j.technicianId == t.id && !j.status.terminal && j.status != JobStatus.completed).length} active'
                             : 'Inactive',
                         style: TextStyle(
+                          fontWeight: FontWeight.w600,
                           color: t.active
                               ? Theme.of(context).colorScheme.primary
                               : Theme.of(context).colorScheme.onSurfaceVariant,
@@ -65,7 +66,25 @@ class TeamPage extends ConsumerWidget {
                       ),
                     ],
                   ),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: 12),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(99),
+                    child: LinearProgressIndicator(
+                      value:
+                          (state.tenantJobs
+                                      .where(
+                                        (j) =>
+                                            j.technicianId == t.id &&
+                                            !j.status.terminal &&
+                                            j.status != JobStatus.completed,
+                                      )
+                                      .length /
+                                  4)
+                              .clamp(0.0, 1.0),
+                      minHeight: 6,
+                    ),
+                  ),
+                  const SizedBox(height: 14),
                   Wrap(
                     spacing: 8,
                     runSpacing: 8,

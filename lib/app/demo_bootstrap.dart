@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../core/theme/app_theme.dart';
+import '../core/theme/design_tokens.dart';
+import '../core/widgets/components.dart';
 import '../features/settings/preferences.dart';
 import 'servicesetu_app.dart';
 
@@ -34,7 +36,7 @@ class _DemoBootstrapState extends State<DemoBootstrap> {
       }
       return MaterialApp(
         debugShowCheckedModeBanner: false,
-        theme: AppTheme.build(dark: false, brand: const Color(0xff047857)),
+        theme: AppTheme.build(dark: false, brand: AppTokens.lightPrimary),
         home: Scaffold(
           body: SafeArea(
             child: Center(
@@ -74,19 +76,16 @@ class _DemoBootstrapState extends State<DemoBootstrap> {
                                 style: TextStyle(
                                   fontSize: 28,
                                   fontWeight: FontWeight.w700,
+                                  letterSpacing: -0.9,
                                 ),
                               ),
                               const SizedBox(height: 20),
                               const LinearProgressIndicator(),
                               const SizedBox(height: 24),
                               for (var i = 0; i < 3; i++)
-                                Container(
-                                  height: 72,
-                                  margin: const EdgeInsets.only(bottom: 16),
-                                  decoration: BoxDecoration(
-                                    color: const Color(0xffe8eeea),
-                                    borderRadius: BorderRadius.circular(16),
-                                  ),
+                                const Padding(
+                                  padding: EdgeInsets.only(bottom: 16),
+                                  child: AppSkeleton(height: 72, radius: 16),
                                 ),
                             ],
                           ),

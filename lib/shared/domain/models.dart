@@ -97,7 +97,7 @@ class Business {
     required this.kind,
     required this.address,
     required this.phone,
-    this.color = const Color(0xff047857),
+    this.color = const Color(0xff6246e5),
     this.active = true,
     this.plan = SubscriptionPlan.growth,
     this.enabledFlags = const {

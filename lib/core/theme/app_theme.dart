@@ -5,6 +5,7 @@ import 'design_tokens.dart';
 class AppTheme {
   static ThemeData build({required bool dark, required Color brand}) {
     final primary = dark ? AppTokens.darkPrimary : brand;
+    final secondary = dark ? AppTokens.darkSecondary : AppTokens.lightSecondary;
     final surface = dark ? AppTokens.darkSurface : AppTokens.lightSurface;
     final bg = dark ? AppTokens.darkBackground : AppTokens.lightBackground;
     final border = dark ? AppTokens.darkBorder : AppTokens.lightBorder;
@@ -14,6 +15,8 @@ class AppTheme {
     final textSecondary = dark
         ? AppTokens.darkTextSecondary
         : AppTokens.lightTextSecondary;
+    final elevated = dark ? AppTokens.darkElevated : AppTokens.lightElevated;
+    final err = dark ? AppTokens.darkError : AppTokens.lightError;
 
     final scheme =
         ColorScheme.fromSeed(
@@ -22,23 +25,22 @@ class AppTheme {
         ).copyWith(
           primary: primary,
           onPrimary: dark ? AppTokens.darkBackground : Colors.white,
-          secondary: dark ? AppTokens.darkPrimary : AppTokens.accent,
+          secondary: secondary,
+          tertiary: dark ? AppTokens.darkAccent : AppTokens.lightAccent,
           surface: surface,
-          surfaceContainerHighest: dark
-              ? AppTokens.darkElevated
-              : AppTokens.softMint,
+          surfaceContainerHighest: elevated,
           onSurface: textPrimary,
           onSurfaceVariant: textSecondary,
           outline: border,
           outlineVariant: border,
-          error: dark ? const Color(0xfff87171) : AppTokens.error,
+          error: err,
         );
 
     final baseText = TextTheme(
       headlineLarge: TextStyle(
-        fontSize: 28,
+        fontSize: 27,
         fontWeight: FontWeight.w700,
-        letterSpacing: -1.0,
+        letterSpacing: -0.95,
         height: 1.15,
         color: textPrimary,
       ),
@@ -47,6 +49,7 @@ class AppTheme {
         fontWeight: FontWeight.w700,
         letterSpacing: -0.6,
         height: 1.2,
+        fontFeatures: AppTokens.tabularFeatures,
         color: textPrimary,
       ),
       headlineSmall: TextStyle(
@@ -103,7 +106,7 @@ class AppTheme {
       ),
       dialogTheme: DialogThemeData(
         backgroundColor: dark ? AppTokens.darkElevated : surface,
-        elevation: dark ? 0 : 8,
+        elevation: dark ? 0 : 12,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppTokens.radiusXl),
           side: BorderSide(color: border),
@@ -122,7 +125,9 @@ class AppTheme {
           borderRadius: BorderRadius.circular(AppTokens.radiusSm),
         ),
         side: BorderSide(color: border),
-        selectedColor: primary.withValues(alpha: dark ? 0.18 : 0.11),
+        backgroundColor: surface,
+        selectedColor: primary.withValues(alpha: dark ? 0.22 : 0.12),
+        checkmarkColor: primary,
         labelStyle: TextStyle(
           fontFamily: 'Inter',
           fontSize: 12,
@@ -133,7 +138,7 @@ class AppTheme {
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: dark ? AppTokens.darkBackground : const Color(0xfffafbfa),
+        fillColor: dark ? AppTokens.darkBackground : const Color(0xfffafafe),
         contentPadding: const EdgeInsets.symmetric(
           horizontal: 14,
           vertical: 14,
@@ -149,11 +154,11 @@ class AppTheme {
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(AppTokens.radiusMd),
-          borderSide: BorderSide(color: primary, width: 1.5),
+          borderSide: BorderSide(color: primary, width: 1.6),
         ),
         errorBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(AppTokens.radiusMd),
-          borderSide: BorderSide(color: scheme.error),
+          borderSide: BorderSide(color: err),
         ),
       ),
       filledButtonTheme: FilledButtonThemeData(
@@ -201,7 +206,9 @@ class AppTheme {
       ),
       snackBarTheme: SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
-        backgroundColor: dark ? AppTokens.darkElevated : AppTokens.deepEmerald,
+        backgroundColor: dark
+            ? AppTokens.darkElevated
+            : const Color(0xff1e1b3a),
         contentTextStyle: const TextStyle(
           fontFamily: 'Inter',
           fontSize: 13,
@@ -212,9 +219,9 @@ class AppTheme {
         ),
       ),
       navigationBarTheme: NavigationBarThemeData(
-        height: 70,
-        backgroundColor: surface,
-        indicatorColor: primary.withValues(alpha: dark ? 0.2 : 0.12),
+        height: 68,
+        backgroundColor: Colors.transparent,
+        indicatorColor: primary.withValues(alpha: dark ? 0.22 : 0.14),
         elevation: 0,
         labelTextStyle: WidgetStateProperty.resolveWith(
           (states) => TextStyle(
@@ -228,6 +235,21 @@ class AppTheme {
                 : textSecondary,
           ),
         ),
+      ),
+      switchTheme: SwitchThemeData(
+        thumbColor: WidgetStateProperty.resolveWith(
+          (states) => states.contains(WidgetState.selected)
+              ? (dark ? AppTokens.darkBackground : Colors.white)
+              : textSecondary,
+        ),
+        trackColor: WidgetStateProperty.resolveWith(
+          (states) => states.contains(WidgetState.selected) ? primary : border,
+        ),
+      ),
+      progressIndicatorTheme: ProgressIndicatorThemeData(
+        color: primary,
+        linearTrackColor: elevated,
+        borderRadius: BorderRadius.circular(99),
       ),
       pageTransitionsTheme: const PageTransitionsTheme(
         builders: {

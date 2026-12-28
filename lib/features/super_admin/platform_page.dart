@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/theme/design_tokens.dart';
 import '../../core/utils/format.dart';
 import '../../core/widgets/components.dart';
 import '../../shared/data/demo_store.dart';
@@ -21,7 +22,47 @@ class PlatformPage extends ConsumerWidget {
       children: [
         PageHeading(
           'Platform overview',
-          '${state.businesses.length} demo businesses · ${state.businesses.where((b) => b.active).length} active · MRR ${money(mrrPaise)}',
+          '${state.businesses.length} demo businesses · ${state.businesses.where((b) => b.active).length} active',
+        ),
+        Container(
+          width: double.infinity,
+          margin: const EdgeInsets.only(bottom: 20),
+          padding: const EdgeInsets.all(24),
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [
+                context.ssColors.heroStart,
+                context.ssColors.heroMid,
+                context.ssColors.heroEnd,
+              ],
+            ),
+            borderRadius: BorderRadius.circular(AppTokens.radiusXl),
+            boxShadow: AppTokens.shadowMd(
+              dark: Theme.of(context).brightness == Brightness.dark,
+            ),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'Monthly Recurring Revenue',
+                style: TextStyle(color: Color(0xe0ffffff), fontSize: 13),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                'MRR ${money(mrrPaise)}',
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 32,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: -1.1,
+                  fontFeatures: AppTokens.tabularFeatures,
+                ),
+              ),
+            ],
+          ),
         ),
         for (final b in state.businesses)
           Padding(

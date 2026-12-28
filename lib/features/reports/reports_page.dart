@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/theme/design_tokens.dart';
 import '../../core/utils/format.dart';
 import '../../core/widgets/components.dart';
 import '../../core/widgets/editor_dialog.dart';
@@ -91,38 +92,99 @@ class _ReportsPageState extends ConsumerState<ReportsPage> {
         ),
         const SizedBox(height: 20),
         if (activeSection == 'summary') ...[
-          Panel(
-            child: Column(
-              children: [
-                for (final item in [
-                  ('Invoiced', money(invoiced)),
-                  ('Collected', money(collected)),
-                  ('Outstanding', money(invoiced - collected)),
-                  ('Expenses', money(expensesTotal)),
-                  ('Net profit', money(netProfit)),
-                  ('Completed services', '$completed'),
-                ])
-                  Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 12),
-                    child: Row(
-                      children: [
-                        Expanded(child: Text(item.$1)),
-                        Text(
-                          item.$2,
-                          style: Theme.of(context).textTheme.titleLarge,
-                        ),
-                      ],
+          LayoutBuilder(
+            builder: (context, c) {
+              final w = c.maxWidth < 340
+                  ? c.maxWidth
+                  : c.maxWidth < 800
+                  ? (c.maxWidth - 12) / 2
+                  : (c.maxWidth - 36) / 4;
+              return Wrap(
+                spacing: 12,
+                runSpacing: 12,
+                children: [
+                  SizedBox(
+                    width: w,
+                    child: AnimatedStatCard(
+                      label: 'Invoiced',
+                      value: money(invoiced),
+                      icon: Icons.receipt_long_outlined,
                     ),
                   ),
-                const Divider(),
-                TextButton(
-                  onPressed: () => context.go('/bookings?filter=paid'),
-                  child: const Text('Inspect payment records →'),
+                  SizedBox(
+                    width: w,
+                    child: AnimatedStatCard(
+                      label: 'Collected',
+                      value: money(collected),
+                      icon: Icons.payments_outlined,
+                      accentColor: context.ssColors.success,
+                      onTap: () => context.go('/bookings?filter=paid'),
+                    ),
+                  ),
+                  SizedBox(
+                    width: w,
+                    child: AnimatedStatCard(
+                      label: 'Expenses',
+                      value: money(expensesTotal),
+                      icon: Icons.trending_down_outlined,
+                      accentColor: context.ssColors.warning,
+                      onTap: business.hasFeature(FeatureFlag.expenses)
+                          ? () => setState(() => section = 'expenses')
+                          : null,
+                    ),
+                  ),
+                  SizedBox(
+                    width: w,
+                    child: AnimatedStatCard(
+                      label: 'Net profit',
+                      value: money(netProfit),
+                      icon: Icons.account_balance_wallet_outlined,
+                      subtitle: '$completed completed',
+                      accentColor: netProfit >= 0
+                          ? context.ssColors.success
+                          : Theme.of(context).colorScheme.error,
+                    ),
+                  ),
+                ],
+              );
+            },
+          ),
+          const SizedBox(height: 16),
+          Panel(
+            padding: 16,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        'Collection progress',
+                        style: Theme.of(context).textTheme.titleMedium,
+                      ),
+                    ),
+                    Text(
+                      'Outstanding ${money(invoiced - collected)}',
+                      style: Theme.of(context).textTheme.bodySmall
+                          ?.copyWith(fontFeatures: AppTokens.tabularFeatures),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(99),
+                  child: LinearProgressIndicator(
+                    value: invoiced == 0
+                        ? 0
+                        : (collected / invoiced).clamp(0.0, 1.0),
+                    minHeight: 8,
+                    color: context.ssColors.success,
+                  ),
                 ),
               ],
             ),
           ),
-          const SizedBox(height: 24),
+          const SizedBox(height: 20),
           RevenueChart(jobs: jobs),
         ] else if (activeSection == 'inventory') ...[
           Align(

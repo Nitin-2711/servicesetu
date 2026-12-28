@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../shared/data/demo_store.dart';
 import '../../shared/domain/models.dart';
+import '../../core/theme/design_tokens.dart';
 import '../../core/utils/format.dart';
 import '../../core/widgets/components.dart';
 import '../../core/widgets/editor_dialog.dart';
@@ -105,7 +106,9 @@ class JobDetail extends ConsumerWidget {
                     ),
                     const SizedBox(height: 12),
                     StatusPill(job.status),
-                    const SizedBox(height: 24),
+                    const SizedBox(height: 16),
+                    ServiceProgressTimeline(status: job.status),
+                    const SizedBox(height: 20),
                     _line(
                       context,
                       Icons.person_outline,
@@ -139,13 +142,30 @@ class JobDetail extends ConsumerWidget {
                         ),
                       ],
                     ),
-                    if (job.invoiceNumber != null)
+                    if (job.invoiceNumber != null) ...[
+                      Padding(
+                        padding: const EdgeInsets.only(top: 10),
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(99),
+                          child: LinearProgressIndicator(
+                            value: job.amount == 0
+                                ? 0
+                                : (job.collected / job.amount).clamp(0.0, 1.0),
+                            minHeight: 7,
+                            color: context.ssColors.success,
+                          ),
+                        ),
+                      ),
                       Padding(
                         padding: const EdgeInsets.only(top: 8),
                         child: Text(
                           'Collected ${money(job.collected)} · Outstanding ${money(job.amount - job.collected)}',
+                          style: const TextStyle(
+                            fontFeatures: AppTokens.tabularFeatures,
+                          ),
                         ),
                       ),
+                    ],
                     if (job.quoteNote != null)
                       Padding(
                         padding: const EdgeInsets.only(top: 8),

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../shared/data/demo_store.dart';
 import '../../shared/domain/models.dart';
+import '../../core/theme/design_tokens.dart';
 import '../../core/utils/format.dart';
 import '../../core/widgets/components.dart';
 import '../../core/widgets/editor_dialog.dart';
@@ -75,10 +76,7 @@ class ServicesPage extends ConsumerWidget {
                                   Container(
                                     padding: const EdgeInsets.all(14),
                                     decoration: BoxDecoration(
-                                      color: Theme.of(context)
-                                          .colorScheme
-                                          .primary
-                                          .withValues(alpha: .08),
+                                      color: context.ssColors.lavenderSurface,
                                       borderRadius: BorderRadius.circular(14),
                                     ),
                                     child: Icon(

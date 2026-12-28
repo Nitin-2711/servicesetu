@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 
 import '../core/routing/destinations.dart';
 import '../core/theme/design_tokens.dart';
+import '../core/widgets/command_palette.dart';
 import '../core/widgets/components.dart';
 import '../shared/data/demo_store.dart';
 import '../shared/domain/models.dart';
@@ -37,345 +38,370 @@ class _AppShellState extends ConsumerState<AppShell> {
             const Destination('/more', 'More', Icons.more_horiz),
           ]
         : entries;
-    return Scaffold(
-      body: SafeArea(
-        child: Row(
-          children: [
-            if (!mobile) _sidebar(context, entries, current, rail),
-            Expanded(
-              child: Column(
-                children: [
-                  Container(
-                    height: 76,
-                    padding: EdgeInsets.symmetric(horizontal: mobile ? 16 : 28),
-                    decoration: BoxDecoration(
-                      color: Theme.of(context).colorScheme.surface,
-                      border: Border(
-                        bottom: BorderSide(
-                          color: Theme.of(context).dividerColor,
+    return CallbackShortcuts(
+      bindings: {
+        const SingleActivator(LogicalKeyboardKey.keyK, meta: true): () =>
+            showCommandPalette(context, state),
+        const SingleActivator(LogicalKeyboardKey.keyK, control: true): () =>
+            showCommandPalette(context, state),
+      },
+      child: Focus(
+        autofocus: true,
+        child: Scaffold(
+          body: SafeArea(
+            child: Row(
+              children: [
+                if (!mobile) _sidebar(context, entries, current, rail),
+                Expanded(
+                  child: Column(
+                    children: [
+                      Container(
+                        height: 76,
+                        padding: EdgeInsets.symmetric(
+                          horizontal: mobile ? 16 : 28,
                         ),
-                      ),
-                    ),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          flex: 3,
-                          child: DropdownButtonHideUnderline(
-                            child: DropdownButton<String>(
-                              isExpanded: true,
-                              value: state.businessId,
-                              icon: const Icon(
-                                Icons.keyboard_arrow_down,
-                                size: 20,
-                              ),
-                              items: state.businesses
-                                  .map(
-                                    (b) => DropdownMenuItem(
-                                      value: b.id,
-                                      child: Row(
-                                        children: [
-                                          Container(
-                                            width: 32,
-                                            height: 32,
-                                            decoration: BoxDecoration(
-                                              color: b.color.withValues(
-                                                alpha: .10,
-                                              ),
-                                              borderRadius:
-                                                  BorderRadius.circular(9),
-                                            ),
-                                            child: Icon(
-                                              b.id == 'ro'
-                                                  ? Icons.water_drop_outlined
-                                                  : Icons.ac_unit,
-                                              size: 18,
-                                              color: b.color,
-                                            ),
-                                          ),
-                                          const SizedBox(width: 10),
-                                          Expanded(
-                                            child: Text(
-                                              b.name,
-                                              overflow: TextOverflow.ellipsis,
-                                              style: Theme.of(context)
-                                                  .textTheme
-                                                  .titleMedium,
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                  )
-                                  .toList(),
-                              onChanged: (v) {
-                                if (v != null) {
-                                  ref
-                                      .read(demoProvider.notifier)
-                                      .switchBusiness(v);
-                                }
-                              },
+                        decoration: BoxDecoration(
+                          color: Theme.of(context).colorScheme.surface,
+                          border: Border(
+                            bottom: BorderSide(
+                              color: Theme.of(context).dividerColor,
                             ),
                           ),
                         ),
-                        if (width > 1100) ...[
-                          const Spacer(),
-                          SizedBox(
-                            width: 260,
-                            child: OutlinedButton.icon(
-                              style: OutlinedButton.styleFrom(
-                                foregroundColor: Theme.of(context)
-                                    .colorScheme
-                                    .onSurfaceVariant,
-                                side: BorderSide(
-                                  color: Theme.of(context).dividerColor,
-                                ),
-                              ),
-                              onPressed: () => _search(context, state),
-                              icon: const Icon(Icons.search, size: 18),
-                              label: Text(
-                                tr(context, 'Search bookings, customers…'),
-                                style: const TextStyle(fontSize: 11),
-                              ),
-                            ),
-                          ),
-                        ] else
-                          IconButton(
-                            tooltip: 'Search bookings',
-                            onPressed: () => _search(context, state),
-                            icon: const Icon(Icons.search),
-                          ),
-                        const SizedBox(width: 8),
-                        IconButton(
-                          tooltip: tr(context, 'Notifications'),
-                          onPressed: () => _notifications(context, state),
-                          icon: Badge(
-                            isLabelVisible: state.unreadNotificationsCount > 0,
-                            smallSize: 8,
-                            child: const Icon(
-                              Icons.notifications_none_outlined,
-                            ),
-                          ),
-                        ),
-                        if (!mobile) ...[
-                          const SizedBox(width: 16),
-                          const InitialAvatar('Nitin Kumar'),
-                        ],
-                      ],
-                    ),
-                  ),
-                  Container(
-                    width: double.infinity,
-                    padding: EdgeInsets.symmetric(
-                      horizontal: mobile ? 16 : 28,
-                      vertical: 10,
-                    ),
-                    color: Theme.of(context).colorScheme.primary
-                        .withValues(alpha: .055),
-                    child: Wrap(
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      spacing: 16,
-                      runSpacing: 4,
-                      children: [
-                        Row(
-                          mainAxisSize: MainAxisSize.min,
+                        child: Row(
                           children: [
-                            Icon(
-                              Icons.science_outlined,
-                              size: 16,
-                              color: Theme.of(context).colorScheme.primary,
-                            ),
-                            const SizedBox(width: 6),
-                            const Text(
-                              'DEMO WORKSPACE',
-                              style: TextStyle(
-                                fontSize: 10,
-                                fontWeight: FontWeight.w700,
-                                letterSpacing: .8,
-                              ),
-                            ),
-                          ],
-                        ),
-                        DropdownButtonHideUnderline(
-                          child: DropdownButton<DemoRole>(
-                            value: state.role,
-                            isDense: false,
-                            items: DemoRole.values
-                                .map(
-                                  (r) => DropdownMenuItem(
-                                    value: r,
-                                    child: Text(
-                                      r.label,
-                                      style: const TextStyle(fontSize: 12),
+                            Flexible(
+                              child: ConstrainedBox(
+                                constraints: const BoxConstraints(
+                                  maxWidth: 260,
+                                ),
+                                child: DropdownButtonHideUnderline(
+                                  child: DropdownButton<String>(
+                                    isExpanded: true,
+                                    value: state.businessId,
+                                    icon: const Icon(
+                                      Icons.keyboard_arrow_down,
+                                      size: 20,
                                     ),
-                                  ),
-                                )
-                                .toList(),
-                            onChanged: (r) {
-                              if (r != null) {
-                                ref.read(demoProvider.notifier).switchRole(r);
-                                context.go(destinations(r).first.path);
-                              }
-                            },
-                          ),
-                        ),
-                        if (state.role == DemoRole.customer ||
-                            state.role == DemoRole.technician)
-                          DropdownButtonHideUnderline(
-                            child: DropdownButton<String>(
-                              value: state.role == DemoRole.customer
-                                  ? state.customerIdentity
-                                  : state.technicianIdentity,
-                              isDense: false,
-                              items: state.role == DemoRole.customer
-                                  ? state.tenantCustomers
+                                    items: state.businesses
                                         .map(
-                                          (c) => DropdownMenuItem(
-                                            value: c.id,
-                                            child: Text(
-                                              c.name,
-                                              style: const TextStyle(
-                                                fontSize: 12,
-                                              ),
-                                            ),
-                                          ),
-                                        )
-                                        .toList()
-                                  : state.tenantTechnicians
-                                        .map(
-                                          (t) => DropdownMenuItem(
-                                            value: t.id,
-                                            child: Text(
-                                              t.name,
-                                              style: const TextStyle(
-                                                fontSize: 12,
-                                              ),
+                                          (b) => DropdownMenuItem(
+                                            value: b.id,
+                                            child: Row(
+                                              children: [
+                                                Container(
+                                                  width: 32,
+                                                  height: 32,
+                                                  decoration: BoxDecoration(
+                                                    color: b.color.withValues(
+                                                      alpha: .10,
+                                                    ),
+                                                    borderRadius:
+                                                        BorderRadius.circular(
+                                                          9,
+                                                        ),
+                                                  ),
+                                                  child: Icon(
+                                                    b.id == 'ro'
+                                                        ? Icons
+                                                              .water_drop_outlined
+                                                        : Icons.ac_unit,
+                                                    size: 18,
+                                                    color: b.color,
+                                                  ),
+                                                ),
+                                                const SizedBox(width: 10),
+                                                Expanded(
+                                                  child: Text(
+                                                    b.name,
+                                                    overflow:
+                                                        TextOverflow.ellipsis,
+                                                    style: Theme.of(context)
+                                                        .textTheme
+                                                        .titleMedium,
+                                                  ),
+                                                ),
+                                              ],
                                             ),
                                           ),
                                         )
                                         .toList(),
-                              onChanged: (id) {
-                                if (id != null) {
-                                  ref
-                                      .read(demoProvider.notifier)
-                                      .switchIdentity(id);
-                                }
-                              },
-                            ),
-                          ),
-                        if (width >= 900)
-                          const Text(
-                            'Fictional data · Changes reset on reload',
-                            style: TextStyle(fontSize: 11),
-                          ),
-                      ],
-                    ),
-                  ),
-                  if (!state.business.active)
-                    Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.all(12),
-                      color: Theme.of(context).colorScheme.errorContainer,
-                      child: const Text(
-                        'Business suspended · demo changes are disabled. Reactivate in the platform admin view.',
-                      ),
-                    ),
-                  Expanded(
-                    child: PageStorage(
-                      bucket: bucket,
-                      child: SingleChildScrollView(
-                        key: PageStorageKey(
-                          '${state.role.name}-${state.businessId}-${widget.path}',
-                        ),
-                        padding: EdgeInsets.all(mobile ? 16 : 28),
-                        child: Center(
-                          child: ConstrainedBox(
-                            constraints: const BoxConstraints(maxWidth: 1500),
-                            child: AnimatedSwitcher(
-                              duration: MediaQuery.disableAnimationsOf(context)
-                                  ? Duration.zero
-                                  : const Duration(milliseconds: 200),
-                              child: KeyedSubtree(
-                                key: ValueKey(
-                                  '${widget.path}-${state.businessId}-${state.role.name}',
+                                    onChanged: (v) {
+                                      if (v != null) {
+                                        ref
+                                            .read(demoProvider.notifier)
+                                            .switchBusiness(v);
+                                      }
+                                    },
+                                  ),
                                 ),
-                                child: widget.child,
                               ),
                             ),
-                          ),
+                            const Spacer(),
+                            if (width > 1100) ...[
+                              SizedBox(
+                                width: 260,
+                                child: OutlinedButton.icon(
+                                  style: OutlinedButton.styleFrom(
+                                    foregroundColor: Theme.of(context)
+                                        .colorScheme
+                                        .onSurfaceVariant,
+                                    side: BorderSide(
+                                      color: Theme.of(context).dividerColor,
+                                    ),
+                                  ),
+                                  onPressed: () =>
+                                      showCommandPalette(context, state),
+                                  icon: const Icon(Icons.search, size: 18),
+                                  label: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Flexible(
+                                        child: Text(
+                                          tr(
+                                            context,
+                                            'Search bookings, customers…',
+                                          ),
+                                          overflow: TextOverflow.ellipsis,
+                                          style: const TextStyle(fontSize: 11),
+                                        ),
+                                      ),
+                                      const SizedBox(width: 8),
+                                      Container(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 6,
+                                          vertical: 2,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color:
+                                              context.ssColors.lavenderSurface,
+                                          borderRadius: BorderRadius.circular(
+                                            6,
+                                          ),
+                                        ),
+                                        child: const Text(
+                                          '⌘K',
+                                          style: TextStyle(
+                                            fontSize: 10,
+                                            fontWeight: FontWeight.w600,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ] else
+                              IconButton(
+                                tooltip: 'Search bookings',
+                                onPressed: () =>
+                                    showCommandPalette(context, state),
+                                icon: const Icon(Icons.search),
+                              ),
+                            const SizedBox(width: 8),
+                            IconButton(
+                              tooltip: tr(context, 'Notifications'),
+                              onPressed: () => _notifications(context, state),
+                              icon: Badge(
+                                isLabelVisible:
+                                    state.unreadNotificationsCount > 0,
+                                smallSize: 8,
+                                child: const Icon(
+                                  Icons.notifications_none_outlined,
+                                ),
+                              ),
+                            ),
+                            if (!mobile) ...[
+                              const SizedBox(width: 16),
+                              const InitialAvatar('Nitin Kumar'),
+                            ],
+                          ],
                         ),
                       ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-      bottomNavigationBar: mobile
-          ? SafeArea(
-              top: false,
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(12, 0, 12, 10),
-                child: Container(
-                  decoration: BoxDecoration(
-                    color: Theme.of(context).colorScheme.surface,
-                    borderRadius: BorderRadius.circular(AppTokens.radiusXl),
-                    border: Border.all(color: Theme.of(context).dividerColor),
-                    boxShadow: AppTokens.shadowMd(
-                      dark: Theme.of(context).brightness == Brightness.dark,
-                    ),
-                  ),
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(AppTokens.radiusXl),
-                    child: NavigationBar(
-                      backgroundColor: Colors.transparent,
-                      selectedIndex: current > 2 && entries.length > 4
-                          ? 3
-                          : current,
-                      onDestinationSelected: (i) {
-                        HapticFeedback.selectionClick();
-                        if (navEntries[i].path == '/more') {
-                          showModalBottomSheet<void>(
-                            context: context,
-                            showDragHandle: true,
-                            builder: (context) => SafeArea(
-                              child: Column(
-                                mainAxisSize: MainAxisSize.min,
-                                children: entries
-                                    .skip(3)
+                      Container(
+                        width: double.infinity,
+                        padding: EdgeInsets.symmetric(
+                          horizontal: mobile ? 16 : 28,
+                          vertical: 10,
+                        ),
+                        color: Theme.of(context).colorScheme.primary
+                            .withValues(alpha: .055),
+                        child: Wrap(
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          spacing: 16,
+                          runSpacing: 4,
+                          children: [
+                            Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  Icons.science_outlined,
+                                  size: 16,
+                                  color: Theme.of(context).colorScheme.primary,
+                                ),
+                                const SizedBox(width: 6),
+                                const Text(
+                                  'DEMO WORKSPACE',
+                                  style: TextStyle(
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.w700,
+                                    letterSpacing: .8,
+                                  ),
+                                ),
+                              ],
+                            ),
+                            DropdownButtonHideUnderline(
+                              child: DropdownButton<DemoRole>(
+                                value: state.role,
+                                isDense: false,
+                                items: DemoRole.values
                                     .map(
-                                      (d) => ListTile(
-                                        leading: Icon(d.icon),
-                                        title: Text(tr(context, d.label)),
-                                        onTap: () {
-                                          Navigator.pop(context);
-                                          this.context.go(d.path);
-                                        },
+                                      (r) => DropdownMenuItem(
+                                        value: r,
+                                        child: Text(
+                                          r.label,
+                                          style: const TextStyle(fontSize: 12),
+                                        ),
                                       ),
                                     )
                                     .toList(),
+                                onChanged: (r) {
+                                  if (r != null) {
+                                    ref
+                                        .read(demoProvider.notifier)
+                                        .switchRole(r);
+                                    context.go(destinations(r).first.path);
+                                  }
+                                },
                               ),
                             ),
-                          );
-                        } else {
-                          context.go(navEntries[i].path);
-                        }
-                      },
-                      destinations: navEntries
-                          .map(
-                            (d) => NavigationDestination(
-                              icon: Icon(d.icon),
-                              label: tr(context, d.label),
-                            ),
-                          )
-                          .toList(),
-                    ),
+                            if (state.role == DemoRole.customer ||
+                                state.role == DemoRole.technician)
+                              DropdownButtonHideUnderline(
+                                child: DropdownButton<String>(
+                                  value: state.role == DemoRole.customer
+                                      ? state.customerIdentity
+                                      : state.technicianIdentity,
+                                  isDense: false,
+                                  items: state.role == DemoRole.customer
+                                      ? state.tenantCustomers
+                                            .map(
+                                              (c) => DropdownMenuItem(
+                                                value: c.id,
+                                                child: Text(
+                                                  c.name,
+                                                  style: const TextStyle(
+                                                    fontSize: 12,
+                                                  ),
+                                                ),
+                                              ),
+                                            )
+                                            .toList()
+                                      : state.tenantTechnicians
+                                            .map(
+                                              (t) => DropdownMenuItem(
+                                                value: t.id,
+                                                child: Text(
+                                                  t.name,
+                                                  style: const TextStyle(
+                                                    fontSize: 12,
+                                                  ),
+                                                ),
+                                              ),
+                                            )
+                                            .toList(),
+                                  onChanged: (id) {
+                                    if (id != null) {
+                                      ref
+                                          .read(demoProvider.notifier)
+                                          .switchIdentity(id);
+                                    }
+                                  },
+                                ),
+                              ),
+                            if (width >= 900)
+                              const Text(
+                                'Fictional data · Changes reset on reload',
+                                style: TextStyle(fontSize: 11),
+                              ),
+                          ],
+                        ),
+                      ),
+                      if (!state.business.active)
+                        Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.all(12),
+                          color: Theme.of(context).colorScheme.errorContainer,
+                          child: const Text(
+                            'Business suspended · demo changes are disabled. Reactivate in the platform admin view.',
+                          ),
+                        ),
+                      Expanded(
+                        child: PageStorage(bucket: bucket, child: widget.child),
+                      ),
+                    ],
                   ),
                 ),
-              ),
-            )
-          : null,
+              ],
+            ),
+          ),
+          bottomNavigationBar: mobile
+              ? SafeArea(
+                  top: false,
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(12, 0, 12, 10),
+                    child: GlassSurface(
+                      borderRadius: AppTokens.radiusXl,
+                      blur: 14,
+                      child: NavigationBar(
+                        backgroundColor: Colors.transparent,
+                        selectedIndex: current > 2 && entries.length > 4
+                            ? 3
+                            : current,
+                        onDestinationSelected: (i) {
+                          HapticFeedback.selectionClick();
+                          if (navEntries[i].path == '/more') {
+                            showModalBottomSheet<void>(
+                              context: context,
+                              showDragHandle: true,
+                              builder: (context) => SafeArea(
+                                child: Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: entries
+                                      .skip(3)
+                                      .map(
+                                        (d) => ListTile(
+                                          leading: Icon(d.icon),
+                                          title: Text(tr(context, d.label)),
+                                          onTap: () {
+                                            Navigator.pop(context);
+                                            this.context.go(d.path);
+                                          },
+                                        ),
+                                      )
+                                      .toList(),
+                                ),
+                              ),
+                            );
+                          } else {
+                            context.go(navEntries[i].path);
+                          }
+                        },
+                        destinations: navEntries
+                            .map(
+                              (d) => NavigationDestination(
+                                icon: Icon(d.icon),
+                                label: tr(context, d.label),
+                              ),
+                            )
+                            .toList(),
+                      ),
+                    ),
+                  ),
+                )
+              : null,
+        ),
+      ),
     );
   }
 
@@ -566,11 +592,6 @@ class _AppShellState extends ConsumerState<AppShell> {
       ],
     ),
   );
-  Future<void> _search(BuildContext context, DemoState state) =>
-      showDialog<void>(
-        context: context,
-        builder: (_) => _SearchDialog(state: state),
-      );
   Future<void> _notifications(BuildContext context, DemoState state) =>
       showDialog<void>(
         context: context,
@@ -638,64 +659,4 @@ class _AppShellState extends ConsumerState<AppShell> {
           );
         },
       );
-}
-
-class _SearchDialog extends StatefulWidget {
-  const _SearchDialog({required this.state});
-  final DemoState state;
-  @override
-  State<_SearchDialog> createState() => _SearchDialogState();
-}
-
-class _SearchDialogState extends State<_SearchDialog> {
-  String query = '';
-  @override
-  Widget build(BuildContext context) {
-    final state = widget.state;
-    final jobs = state.visibleJobs
-        .where(
-          (j) =>
-              '${j.id} ${state.customer(j.customerId).name} ${state.service(j.serviceId).name}'
-                  .toLowerCase()
-                  .contains(query.toLowerCase()),
-        )
-        .take(8)
-        .toList();
-    return AlertDialog(
-      title: const Text('Find a booking'),
-      content: SizedBox(
-        width: 500,
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TextField(
-                autofocus: true,
-                onChanged: (v) => setState(() => query = v),
-                decoration: const InputDecoration(
-                  prefixIcon: Icon(Icons.search),
-                  hintText: 'Customer, service or booking ID',
-                ),
-              ),
-              const SizedBox(height: 12),
-              if (jobs.isEmpty) const Text('No matching bookings.'),
-              for (final j in jobs)
-                ListTile(
-                  title: Text('${state.customer(j.customerId).name} · ${j.id}'),
-                  subtitle: Text(state.service(j.serviceId).name),
-                  trailing: const Icon(Icons.arrow_outward, size: 18),
-                  onTap: () => showJobDetail(context, j.id),
-                ),
-            ],
-          ),
-        ),
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context),
-          child: const Text('Close'),
-        ),
-      ],
-    );
-  }
 }

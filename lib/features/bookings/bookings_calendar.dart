@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../core/theme/design_tokens.dart';
 import '../../core/utils/format.dart';
 import '../../core/widgets/components.dart';
 import '../../shared/data/demo_store.dart';
@@ -166,9 +167,7 @@ class _BookingsCalendarViewState extends State<BookingsCalendarView> {
           decoration: BoxDecoration(
             color: selected
                 ? theme.colorScheme.primary
-                : theme.colorScheme.surfaceContainerHighest.withValues(
-                    alpha: .45,
-                  ),
+                : context.ssColors.lavenderSurface.withValues(alpha: 0.7),
             borderRadius: BorderRadius.circular(12),
           ),
           child: Column(

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/theme/app_theme.dart';
+import '../core/theme/design_tokens.dart';
 import '../features/auth/auth_controller.dart';
 import '../features/auth/auth_repository.dart';
 import '../features/auth/sign_in_page.dart';
@@ -24,8 +25,8 @@ class ProductionBootstrap extends StatelessWidget {
       child: MaterialApp(
         title: 'ServiceSetu',
         debugShowCheckedModeBanner: false,
-        theme: AppTheme.build(dark: false, brand: const Color(0xff047857)),
-        darkTheme: AppTheme.build(dark: true, brand: const Color(0xff047857)),
+        theme: AppTheme.build(dark: false, brand: AppTokens.lightPrimary),
+        darkTheme: AppTheme.build(dark: true, brand: AppTokens.lightPrimary),
         home: const AuthGate(),
       ),
     );

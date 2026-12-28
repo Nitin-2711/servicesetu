@@ -84,6 +84,7 @@ class AppTheme {
     return ThemeData(
       useMaterial3: true,
       colorScheme: scheme,
+      extensions: [dark ? ServiceSetuColors.dark : ServiceSetuColors.light],
       fontFamily: 'Inter',
       fontFamilyFallback: const ['NotoSansDevanagari'],
       scaffoldBackgroundColor: bg,

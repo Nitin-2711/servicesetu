@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../core/routing/destinations.dart';
+import '../core/theme/design_tokens.dart';
 import '../core/widgets/components.dart';
 import '../shared/data/demo_store.dart';
 import '../shared/domain/models.dart';
@@ -311,44 +313,67 @@ class _AppShellState extends ConsumerState<AppShell> {
         ),
       ),
       bottomNavigationBar: mobile
-          ? NavigationBar(
-              selectedIndex: current > 2 && entries.length > 4 ? 3 : current,
-              onDestinationSelected: (i) {
-                if (navEntries[i].path == '/more') {
-                  showModalBottomSheet<void>(
-                    context: context,
-                    showDragHandle: true,
-                    builder: (context) => SafeArea(
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: entries
-                            .skip(3)
-                            .map(
-                              (d) => ListTile(
-                                leading: Icon(d.icon),
-                                title: Text(tr(context, d.label)),
-                                onTap: () {
-                                  Navigator.pop(context);
-                                  this.context.go(d.path);
-                                },
+          ? SafeArea(
+              top: false,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(12, 0, 12, 10),
+                child: Container(
+                  decoration: BoxDecoration(
+                    color: Theme.of(context).colorScheme.surface,
+                    borderRadius: BorderRadius.circular(AppTokens.radiusXl),
+                    border: Border.all(color: Theme.of(context).dividerColor),
+                    boxShadow: AppTokens.shadowMd(
+                      dark: Theme.of(context).brightness == Brightness.dark,
+                    ),
+                  ),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(AppTokens.radiusXl),
+                    child: NavigationBar(
+                      backgroundColor: Colors.transparent,
+                      selectedIndex: current > 2 && entries.length > 4
+                          ? 3
+                          : current,
+                      onDestinationSelected: (i) {
+                        HapticFeedback.selectionClick();
+                        if (navEntries[i].path == '/more') {
+                          showModalBottomSheet<void>(
+                            context: context,
+                            showDragHandle: true,
+                            builder: (context) => SafeArea(
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: entries
+                                    .skip(3)
+                                    .map(
+                                      (d) => ListTile(
+                                        leading: Icon(d.icon),
+                                        title: Text(tr(context, d.label)),
+                                        onTap: () {
+                                          Navigator.pop(context);
+                                          this.context.go(d.path);
+                                        },
+                                      ),
+                                    )
+                                    .toList(),
                               ),
-                            )
-                            .toList(),
-                      ),
+                            ),
+                          );
+                        } else {
+                          context.go(navEntries[i].path);
+                        }
+                      },
+                      destinations: navEntries
+                          .map(
+                            (d) => NavigationDestination(
+                              icon: Icon(d.icon),
+                              label: tr(context, d.label),
+                            ),
+                          )
+                          .toList(),
                     ),
-                  );
-                } else {
-                  context.go(navEntries[i].path);
-                }
-              },
-              destinations: navEntries
-                  .map(
-                    (d) => NavigationDestination(
-                      icon: Icon(d.icon),
-                      label: tr(context, d.label),
-                    ),
-                  )
-                  .toList(),
+                  ),
+                ),
+              ),
             )
           : null,
     );

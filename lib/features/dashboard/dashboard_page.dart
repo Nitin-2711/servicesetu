@@ -1,16 +1,17 @@
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../shared/data/demo_store.dart';
-import '../../shared/domain/models.dart';
 import '../../core/theme/design_tokens.dart';
 import '../../core/utils/format.dart';
 import '../../core/widgets/components.dart';
 import '../../l10n/strings.dart';
+import '../../shared/data/demo_store.dart';
+import '../../shared/domain/models.dart';
 import '../bookings/booking_form.dart';
-import '../bookings/bookings_page.dart';
+import '../jobs/job_detail.dart';
 
 class DashboardPage extends ConsumerWidget {
   const DashboardPage({super.key});
@@ -39,262 +40,553 @@ class DashboardPage extends ConsumerWidget {
     final outstanding = jobs
         .where((j) => j.status == JobStatus.completed)
         .fold(0, (sum, j) => sum + j.amount - j.collected);
+    final lowStock = state.tenantInventory.where((i) => i.isLow).length;
+    final activeAmc = state.tenantAmc.where((a) => a.active).length;
+
+    final hero = _EmeraldHeroCard(
+      collected: collected,
+      outstanding: outstanding,
+      todayCount: today.length,
+      onNewBooking: () => showBookingForm(context),
+      onViewBookings: () => context.go('/bookings?filter=today'),
+      onViewReports: () => context.go('/reports'),
+    );
+
+    final chart = RevenueChart(jobs: jobs);
+    final pulse = _OperationalPulse(
+      state: state,
+      unassigned: unassigned,
+      outstanding: outstanding,
+      lowStock: lowStock,
+      activeAmc: activeAmc,
+    );
+    final teamStack = _TechnicianAvailabilityCard(state: state);
+    final timeline = _TodayTimeline(today: today, state: state);
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         PageHeading(
           tr(context, 'Welcome back, Nitin'),
-          tr(context, 'Your business, at a glance.'),
+          '${state.business.name} · ${dayLabel(now)} · All amounts in INR',
           action: FilledButton.icon(
-            onPressed: () => showBookingForm(context),
+            onPressed: () {
+              HapticFeedback.selectionClick();
+              showBookingForm(context);
+            },
             icon: const Icon(Icons.add, size: 18),
             label: Text(tr(context, 'New booking')),
           ),
         ),
-        Padding(
-          padding: const EdgeInsets.only(bottom: 24),
-          child: Row(
-            children: [
-              Icon(
-                Icons.calendar_today_outlined,
-                size: 15,
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
-              ),
-              const SizedBox(width: 8),
-              Text(dayLabel(now)),
-              const Spacer(),
-              Text(
-                'All amounts in INR',
-                style: Theme.of(context).textTheme.bodySmall,
-              ),
-            ],
-          ),
-        ),
         LayoutBuilder(
           builder: (context, c) {
-            final columns = c.maxWidth < 340
-                ? 1
-                : c.maxWidth < 900
-                ? 2
-                : 4;
-            return Wrap(
-              spacing: 16,
-              runSpacing: 16,
+            if (c.maxWidth >= 1040) {
+              return Column(
+                children: [
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(
+                        flex: 7,
+                        child: Column(
+                          children: [hero, const SizedBox(height: 20), chart],
+                        ),
+                      ),
+                      const SizedBox(width: 20),
+                      Expanded(
+                        flex: 5,
+                        child: Column(
+                          children: [
+                            teamStack,
+                            const SizedBox(height: 20),
+                            pulse,
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 20),
+                  timeline,
+                ],
+              );
+            }
+            return Column(
               children: [
-                MetricCard(
-                  width: (c.maxWidth - (columns - 1) * 16) / columns,
-                  title: "Today's bookings",
-                  value: '${today.length}',
-                  note: 'Scheduled for today',
-                  icon: Icons.calendar_month_outlined,
-                  onTap: () => context.go('/bookings?filter=today'),
-                ),
-                MetricCard(
-                  width: (c.maxWidth - (columns - 1) * 16) / columns,
-                  title: 'Pending assignments',
-                  value: '$unassigned',
-                  note: 'Ready for your attention',
-                  icon: Icons.assignment_ind_outlined,
-                  onTap: () => context.go('/bookings?filter=unassigned'),
-                  amber: true,
-                ),
-                MetricCard(
-                  width: (c.maxWidth - (columns - 1) * 16) / columns,
-                  title: 'Monthly collection',
-                  value: money(collected),
-                  note: 'Recorded demo payments',
-                  icon: Icons.account_balance_wallet_outlined,
-                  onTap: () => context.go('/bookings?filter=month'),
-                ),
-                MetricCard(
-                  width: (c.maxWidth - (columns - 1) * 16) / columns,
-                  title: 'Outstanding',
-                  value: money(outstanding),
-                  note: 'Completed, awaiting payment',
-                  icon: Icons.receipt_long_outlined,
-                  onTap: () => context.go('/bookings?filter=outstanding'),
-                  amber: true,
-                ),
+                hero,
+                const SizedBox(height: 16),
+                pulse,
+                const SizedBox(height: 16),
+                chart,
+                const SizedBox(height: 16),
+                teamStack,
+                const SizedBox(height: 16),
+                timeline,
               ],
             );
           },
         ),
-        const SizedBox(height: 24),
-        LayoutBuilder(
-          builder: (context, c) {
-            final chart = RevenueChart(jobs: jobs);
-            final attention = _Attention(state: state);
-            return c.maxWidth >= 1000
-                ? Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Expanded(flex: 7, child: chart),
-                      const SizedBox(width: 24),
-                      Expanded(flex: 4, child: attention),
-                    ],
-                  )
-                : Column(
-                    children: [chart, const SizedBox(height: 24), attention],
-                  );
-          },
+      ],
+    );
+  }
+}
+
+class _EmeraldHeroCard extends StatelessWidget {
+  const _EmeraldHeroCard({
+    required this.collected,
+    required this.outstanding,
+    required this.todayCount,
+    required this.onNewBooking,
+    required this.onViewBookings,
+    required this.onViewReports,
+  });
+
+  final int collected;
+  final int outstanding;
+  final int todayCount;
+  final VoidCallback onNewBooking;
+  final VoidCallback onViewBookings;
+  final VoidCallback onViewReports;
+
+  @override
+  Widget build(BuildContext context) {
+    final ext =
+        Theme.of(context).extension<ServiceSetuColors>() ??
+        ServiceSetuColors.light;
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(24),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [ext.heroStart, ext.heroEnd],
         ),
-        const SizedBox(height: 28),
-        Row(
-          children: [
-            Expanded(
-              child: Text(
-                "Today's schedule",
-                style: Theme.of(context).textTheme.titleLarge,
-              ),
-            ),
-            TextButton(
-              onPressed: () => context.go('/bookings?filter=today'),
-              child: const Text('View all bookings →'),
-            ),
-          ],
-        ),
-        const SizedBox(height: 12),
-        JobList(jobs: today, state: state),
-        const SizedBox(height: 24),
-        Panel(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+        borderRadius: BorderRadius.circular(AppTokens.radiusXl),
+        boxShadow: AppTokens.shadowMd(dark: dark),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 12,
+            runSpacing: 8,
             children: [
-              Text(
-                'Recent activity',
-                style: Theme.of(context).textTheme.titleLarge,
+              const Text(
+                'Monthly collections',
+                style: TextStyle(
+                  color: Color(0xd9ffffff),
+                  fontSize: 13,
+                  fontWeight: FontWeight.w500,
+                ),
               ),
-              const SizedBox(height: 16),
-              ..._recent(state).map(
-                (item) => Padding(
-                  padding: const EdgeInsets.only(bottom: 12),
-                  child: Row(
-                    children: [
-                      Icon(
-                        Icons.check_circle_outline,
-                        size: 18,
-                        color: Theme.of(context).colorScheme.primary,
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(child: Text(item)),
-                    ],
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 4,
+                ),
+                decoration: BoxDecoration(
+                  color: ext.highlight,
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                child: Text(
+                  '$todayCount scheduled today',
+                  style: const TextStyle(
+                    color: AppTokens.primaryDark,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
                   ),
                 ),
               ),
             ],
           ),
-        ),
-      ],
+          const SizedBox(height: 12),
+          TweenAnimationBuilder<int>(
+            tween: IntTween(
+              begin: reduceMotion ? collected : 0,
+              end: collected,
+            ),
+            duration: reduceMotion ? Duration.zero : AppTokens.counter,
+            curve: Curves.easeOutCubic,
+            builder: (context, value, _) => FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text(
+                money(value),
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 36,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: -1.4,
+                  height: 1.1,
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            'Outstanding to collect: ${money(outstanding)}',
+            style: const TextStyle(color: Color(0xccffffff), fontSize: 12),
+          ),
+          const SizedBox(height: 20),
+          Wrap(
+            spacing: 10,
+            runSpacing: 10,
+            children: [
+              _HeroActionButton(
+                icon: Icons.calendar_month_outlined,
+                label: 'Today',
+                onTap: onViewBookings,
+                filled: true,
+              ),
+              _HeroActionButton(
+                icon: Icons.bar_chart_outlined,
+                label: 'Reports',
+                onTap: onViewReports,
+              ),
+              _HeroActionButton(
+                icon: Icons.add_circle_outline,
+                label: 'Quick book',
+                onTap: onNewBooking,
+              ),
+            ],
+          ),
+        ],
+      ),
     );
-  }
-
-  List<String> _recent(DemoState state) {
-    final jobs = [...state.tenantJobs]
-      ..sort((a, b) => b.events.last.at.compareTo(a.events.last.at));
-    return jobs
-        .take(4)
-        .map(
-          (j) =>
-              '${state.customer(j.customerId).name} · ${j.events.last.message}',
-        )
-        .toList();
   }
 }
 
-class MetricCard extends StatelessWidget {
-  const MetricCard({
-    super.key,
-    required this.width,
-    required this.title,
-    required this.value,
-    required this.note,
+class _HeroActionButton extends StatefulWidget {
+  const _HeroActionButton({
     required this.icon,
+    required this.label,
     required this.onTap,
-    this.amber = false,
+    this.filled = false,
   });
-  final double width;
-  final String title, value, note;
+
   final IconData icon;
+  final String label;
   final VoidCallback onTap;
-  final bool amber;
+  final bool filled;
+
+  @override
+  State<_HeroActionButton> createState() => _HeroActionButtonState();
+}
+
+class _HeroActionButtonState extends State<_HeroActionButton> {
+  bool pressed = false;
+
   @override
   Widget build(BuildContext context) {
-    final compact = width < 220;
-    final color = amber
-        ? const Color(0xffb45309)
-        : Theme.of(context).colorScheme.primary;
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    return SizedBox(
-      width: width,
-      child: Container(
-        decoration: BoxDecoration(
-          color: Theme.of(context).colorScheme.surface,
-          borderRadius: BorderRadius.circular(AppTokens.radiusLg),
-          border: Border.all(color: Theme.of(context).dividerColor),
-          boxShadow: AppTokens.shadowSm(dark: dark),
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
+    return AnimatedScale(
+      scale: pressed && !reduceMotion ? 0.96 : 1,
+      duration: AppTokens.press,
+      child: Material(
+        color: widget.filled
+            ? Colors.white
+            : Colors.white.withValues(alpha: 0.14),
+        borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+        child: InkWell(
+          onTap: () {
+            HapticFeedback.selectionClick();
+            widget.onTap();
+          },
+          onHighlightChanged: (v) => setState(() => pressed = v),
+          borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  widget.icon,
+                  size: 16,
+                  color: widget.filled ? AppTokens.primaryDark : Colors.white,
+                ),
+                const SizedBox(width: 6),
+                Text(
+                  widget.label,
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: widget.filled ? AppTokens.primaryDark : Colors.white,
+                  ),
+                ),
+              ],
+            ),
+          ),
         ),
-        child: Material(
-          color: Colors.transparent,
-          borderRadius: BorderRadius.circular(AppTokens.radiusLg),
-          child: InkWell(
-            onTap: onTap,
-            borderRadius: BorderRadius.circular(AppTokens.radiusLg),
-            child: Padding(
-              padding: EdgeInsets.all(compact ? 16 : 20),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  if (compact) ...[
-                    Icon(icon, size: 20, color: color),
-                    const SizedBox(height: 12),
-                    ConstrainedBox(
-                      constraints: const BoxConstraints(minHeight: 34),
-                      child: Text(
-                        title,
-                        style: Theme.of(context).textTheme.bodySmall,
-                      ),
-                    ),
-                  ] else
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            title,
-                            style: Theme.of(context).textTheme.bodySmall,
-                          ),
+      ),
+    );
+  }
+}
+
+class _TechnicianAvailabilityCard extends StatelessWidget {
+  const _TechnicianAvailabilityCard({required this.state});
+  final DemoState state;
+
+  @override
+  Widget build(BuildContext context) {
+    final techs = state.activeTenantTechnicians;
+    final theme = Theme.of(context);
+    final ext = theme.extension<ServiceSetuColors>() ?? ServiceSetuColors.light;
+
+    return Panel(
+      padding: 20,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  'Technician availability',
+                  style: theme.textTheme.titleLarge,
+                ),
+              ),
+              TextButton(
+                onPressed: () => context.go('/team'),
+                child: const Text('Team →'),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          // Overlapping avatar stack
+          SizedBox(
+            height: 40,
+            child: Stack(
+              children: [
+                for (var i = 0; i < techs.take(4).length; i++)
+                  Positioned(
+                    left: i * 26.0,
+                    child: Container(
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: theme.colorScheme.surface,
+                          width: 2,
                         ),
-                        Container(
-                          padding: const EdgeInsets.all(8),
-                          decoration: BoxDecoration(
-                            color: color.withValues(alpha: .08),
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                          child: Icon(icon, size: 18, color: color),
+                      ),
+                      child: InitialAvatar(techs[i].name, size: 36),
+                    ),
+                  ),
+                Positioned(
+                  left: (techs.take(4).length * 26.0) + 18,
+                  top: 10,
+                  child: Text(
+                    '${techs.length} active on roster',
+                    style: theme.textTheme.bodySmall,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
+          for (final t in techs.take(3))
+            Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(t.name, style: theme.textTheme.titleSmall),
+                        Text(
+                          t.specialty,
+                          style: theme.textTheme.bodySmall,
+                          overflow: TextOverflow.ellipsis,
                         ),
                       ],
                     ),
-                  SizedBox(height: compact ? 8 : 16),
+                  ),
+                  Builder(
+                    builder: (context) {
+                      final active = state.tenantJobs
+                          .where(
+                            (j) =>
+                                j.technicianId == t.id &&
+                                !j.status.terminal &&
+                                j.status != JobStatus.completed,
+                          )
+                          .length;
+                      return Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 4,
+                        ),
+                        decoration: BoxDecoration(
+                          color: ext.mintSurface,
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                        child: Text(
+                          active == 0 ? 'Available' : '$active active',
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
+                            color: theme.colorScheme.primary,
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _OperationalPulse extends StatelessWidget {
+  const _OperationalPulse({
+    required this.state,
+    required this.unassigned,
+    required this.outstanding,
+    required this.lowStock,
+    required this.activeAmc,
+  });
+
+  final DemoState state;
+  final int unassigned;
+  final int outstanding;
+  final int lowStock;
+  final int activeAmc;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Panel(
+      padding: 20,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('Needs attention', style: theme.textTheme.titleLarge),
+          const SizedBox(height: 12),
+          LayoutBuilder(
+            builder: (context, c) {
+              final tileWidth = c.maxWidth < 260
+                  ? c.maxWidth
+                  : (c.maxWidth - 12) / 2;
+              return Wrap(
+                spacing: 12,
+                runSpacing: 12,
+                children: [
+                  _PulseTile(
+                    width: tileWidth,
+                    label: 'Unassigned',
+                    value: '$unassigned',
+                    icon: Icons.assignment_ind_outlined,
+                    amber: unassigned > 0,
+                    onTap: () => context.go('/bookings?filter=unassigned'),
+                  ),
+                  _PulseTile(
+                    width: tileWidth,
+                    label: 'Outstanding',
+                    value: money(outstanding),
+                    icon: Icons.receipt_long_outlined,
+                    amber: outstanding > 0,
+                    onTap: () => context.go('/bookings?filter=outstanding'),
+                  ),
+                  _PulseTile(
+                    width: tileWidth,
+                    label: 'Low stock',
+                    value: '$lowStock',
+                    icon: Icons.inventory_2_outlined,
+                    amber: lowStock > 0,
+                    onTap: () => context.go('/reports'),
+                  ),
+                  _PulseTile(
+                    width: tileWidth,
+                    label: 'Active AMC',
+                    value: '$activeAmc',
+                    icon: Icons.event_repeat_outlined,
+                    amber: false,
+                    onTap: () => context.go('/reports'),
+                  ),
+                ],
+              );
+            },
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _PulseTile extends StatefulWidget {
+  const _PulseTile({
+    required this.width,
+    required this.label,
+    required this.value,
+    required this.icon,
+    required this.amber,
+    required this.onTap,
+  });
+
+  final double width;
+  final String label, value;
+  final IconData icon;
+  final bool amber;
+  final VoidCallback onTap;
+
+  @override
+  State<_PulseTile> createState() => _PulseTileState();
+}
+
+class _PulseTileState extends State<_PulseTile> {
+  bool pressed = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final dark = theme.brightness == Brightness.dark;
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
+    final color = widget.amber ? AppTokens.warning : theme.colorScheme.primary;
+
+    return AnimatedScale(
+      scale: pressed && !reduceMotion ? 0.97 : 1,
+      duration: AppTokens.press,
+      child: SizedBox(
+        width: widget.width,
+        child: Material(
+          color: dark
+              ? AppTokens.darkElevated.withValues(alpha: 0.7)
+              : AppTokens.lightBackground,
+          borderRadius: BorderRadius.circular(AppTokens.radiusMd),
+          child: InkWell(
+            onTap: () {
+              HapticFeedback.selectionClick();
+              widget.onTap();
+            },
+            onHighlightChanged: (v) => setState(() => pressed = v),
+            borderRadius: BorderRadius.circular(AppTokens.radiusMd),
+            child: Padding(
+              padding: const EdgeInsets.all(14),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(widget.icon, size: 18, color: color),
+                  const SizedBox(height: 10),
                   FittedBox(
                     fit: BoxFit.scaleDown,
                     alignment: Alignment.centerLeft,
                     child: Text(
-                      value,
-                      style: compact
-                          ? Theme.of(context).textTheme.headlineMedium
-                          : Theme.of(context).textTheme.headlineLarge,
+                      widget.value,
+                      style: theme.textTheme.titleLarge?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
                   ),
-                  const SizedBox(height: 8),
-                  if (compact)
-                    ConstrainedBox(
-                      constraints: const BoxConstraints(minHeight: 34),
-                      child: Text(
-                        note,
-                        style: Theme.of(context).textTheme.bodySmall,
-                      ),
-                    )
-                  else
-                    Text(note, style: Theme.of(context).textTheme.bodySmall),
+                  const SizedBox(height: 2),
+                  Text(widget.label, style: theme.textTheme.bodySmall),
                 ],
               ),
             ),
@@ -305,73 +597,214 @@ class MetricCard extends StatelessWidget {
   }
 }
 
-class RevenueChart extends StatelessWidget {
+class _TodayTimeline extends StatelessWidget {
+  const _TodayTimeline({required this.today, required this.state});
+  final List<Job> today;
+  final DemoState state;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Panel(
+      padding: 20,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  "Today's appointment timeline",
+                  style: theme.textTheme.titleLarge,
+                ),
+              ),
+              TextButton(
+                onPressed: () => context.go('/bookings?filter=today'),
+                child: const Text('All →'),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          if (today.isEmpty)
+            const EmptyState(
+              'Clear schedule today',
+              'No active appointments for today. Book a new service to get started.',
+            )
+          else
+            for (var i = 0; i < today.length; i++)
+              _TimelineRow(
+                job: today[i],
+                state: state,
+                isLast: i == today.length - 1,
+              ),
+        ],
+      ),
+    );
+  }
+}
+
+class _TimelineRow extends StatelessWidget {
+  const _TimelineRow({
+    required this.job,
+    required this.state,
+    required this.isLast,
+  });
+
+  final Job job;
+  final DemoState state;
+  final bool isLast;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final customer = state.customer(job.customerId);
+    final service = state.service(job.serviceId);
+
+    return InkWell(
+      borderRadius: BorderRadius.circular(AppTokens.radiusMd),
+      onTap: () => showJobDetail(context, job.id),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 10),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            SizedBox(
+              width: 64,
+              child: Text(
+                timeLabel(job.scheduledAt),
+                style: theme.textTheme.titleSmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ),
+            Column(
+              children: [
+                Container(
+                  width: 10,
+                  height: 10,
+                  margin: const EdgeInsets.only(top: 4),
+                  decoration: BoxDecoration(
+                    color: theme.colorScheme.primary,
+                    shape: BoxShape.circle,
+                  ),
+                ),
+                if (!isLast)
+                  Container(width: 1.5, height: 36, color: theme.dividerColor),
+              ],
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    '${customer.name} · ${service.name}',
+                    style: theme.textTheme.titleSmall,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    '${state.technicianName(job.technicianId)} · ${money(job.amount)}',
+                    style: theme.textTheme.bodySmall,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            StatusPill(job.status),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class RevenueChart extends StatefulWidget {
   const RevenueChart({required this.jobs, super.key});
   final List<Job> jobs;
   @override
+  State<RevenueChart> createState() => _RevenueChartState();
+}
+
+class _RevenueChartState extends State<RevenueChart> {
+  int rangeDays = 7;
+
+  @override
   Widget build(BuildContext context) {
     final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
     final days = List.generate(
-      7,
-      (i) => DateTime(
-        now.year,
-        now.month,
-        now.day,
-      ).subtract(Duration(days: 6 - i)),
+      rangeDays,
+      (i) => today.subtract(Duration(days: rangeDays - 1 - i)),
     );
     final values = days
         .map(
           (day) =>
-              jobs
+              widget.jobs
                   .where((j) => j.paidAt != null && sameDay(j.paidAt!, day))
                   .fold(0, (sum, j) => sum + j.collected) /
               100,
         )
         .toList();
     final total = (values.fold(0.0, (a, b) => a + b) * 100).round();
-    final primary = Theme.of(context).colorScheme.primary;
+    final theme = Theme.of(context);
+    final primary = theme.colorScheme.primary;
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
+
     return Semantics(
       label:
-          'Daily collections for the last seven days. Total ${money(total)}.',
+          'Daily collections for the last $rangeDays days. Total ${money(total)}.',
       child: Panel(
+        padding: 20,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
+            Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 12,
+              runSpacing: 8,
               children: [
-                Expanded(
-                  child: Text(
-                    'Collection trend',
-                    style: Theme.of(context).textTheme.titleLarge,
-                  ),
+                Text('Collection trend', style: theme.textTheme.titleLarge),
+                Wrap(
+                  spacing: 6,
+                  children: [
+                    for (final d in const [7, 14, 30])
+                      ChoiceChip(
+                        label: Text('${d}D'),
+                        selected: rangeDays == d,
+                        onSelected: (_) {
+                          HapticFeedback.selectionClick();
+                          setState(() => rangeDays = d);
+                        },
+                      ),
+                  ],
                 ),
-                const Text('Last 7 days', style: TextStyle(fontSize: 11)),
               ],
             ),
             const SizedBox(height: 8),
+            Text(money(total), style: theme.textTheme.headlineMedium),
+            const SizedBox(height: 2),
             Text(
-              money(total),
-              style: Theme.of(context).textTheme.headlineMedium,
+              'Last $rangeDays days · recorded demo payments',
+              style: theme.textTheme.bodySmall,
             ),
-            const SizedBox(height: 4),
-            const Text(
-              'Based on recorded demo payments',
-              style: TextStyle(fontSize: 11),
-            ),
-            const SizedBox(height: 28),
+            const SizedBox(height: 22),
             SizedBox(
-              height: 180,
+              height: 184,
               child: LineChart(
+                duration: reduceMotion
+                    ? Duration.zero
+                    : const Duration(milliseconds: 240),
                 LineChartData(
                   minY: 0,
                   minX: 0,
-                  maxX: 6,
+                  maxX: (rangeDays - 1).toDouble(),
                   gridData: FlGridData(
                     drawVerticalLine: false,
-                    getDrawingHorizontalLine: (_) => FlLine(
-                      color: Theme.of(context).dividerColor,
-                      strokeWidth: 1,
-                    ),
+                    getDrawingHorizontalLine: (_) =>
+                        FlLine(color: theme.dividerColor, strokeWidth: 1),
                   ),
                   borderData: FlBorderData(show: false),
                   titlesData: FlTitlesData(
@@ -387,39 +820,49 @@ class RevenueChart extends StatelessWidget {
                     bottomTitles: AxisTitles(
                       sideTitles: SideTitles(
                         showTitles: true,
-                        reservedSize: 30,
-                        interval: 1,
-                        getTitlesWidget: (v, meta) => Padding(
-                          padding: const EdgeInsets.only(top: 10),
-                          child: Text(
-                            [
-                              'Mon',
-                              'Tue',
-                              'Wed',
-                              'Thu',
-                              'Fri',
-                              'Sat',
-                              'Sun',
-                            ][days[v.toInt().clamp(0, 6)].weekday - 1],
-                            style: const TextStyle(fontSize: 10),
-                          ),
-                        ),
+                        reservedSize: 28,
+                        interval: rangeDays == 7
+                            ? 1
+                            : (rangeDays / 6).ceilToDouble(),
+                        getTitlesWidget: (v, meta) {
+                          final idx = v.toInt().clamp(0, rangeDays - 1);
+                          final d = days[idx];
+                          final label = rangeDays == 7
+                              ? const [
+                                  'Mon',
+                                  'Tue',
+                                  'Wed',
+                                  'Thu',
+                                  'Fri',
+                                  'Sat',
+                                  'Sun',
+                                ][d.weekday - 1]
+                              : '${d.day}/${d.month}';
+                          return Padding(
+                            padding: const EdgeInsets.only(top: 8),
+                            child: Text(
+                              label,
+                              style: const TextStyle(fontSize: 10),
+                            ),
+                          );
+                        },
                       ),
                     ),
                   ),
                   lineBarsData: [
                     LineChartBarData(
                       spots: List.generate(
-                        7,
+                        rangeDays,
                         (i) => FlSpot(i.toDouble(), values[i]),
                       ),
                       color: primary,
                       barWidth: 3,
-                      isCurved: false,
-                      dotData: const FlDotData(show: false),
+                      isCurved: true,
+                      preventCurveOverShooting: true,
+                      dotData: FlDotData(show: rangeDays == 7),
                       belowBarData: BarAreaData(
                         show: true,
-                        color: primary.withValues(alpha: .07),
+                        color: primary.withValues(alpha: 0.09),
                       ),
                     ),
                   ],
@@ -431,78 +874,4 @@ class RevenueChart extends StatelessWidget {
       ),
     );
   }
-}
-
-class _Attention extends StatelessWidget {
-  const _Attention({required this.state});
-  final DemoState state;
-  @override
-  Widget build(BuildContext context) => Panel(
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          'Keep things moving',
-          style: Theme.of(context).textTheme.titleLarge,
-        ),
-        const SizedBox(height: 8),
-        const Text(
-          'A little attention goes a long way.',
-          style: TextStyle(fontSize: 12),
-        ),
-        const SizedBox(height: 20),
-        _item(
-          context,
-          Icons.groups_outlined,
-          '${state.activeTenantTechnicians.length} active technicians',
-          'See availability and assignments',
-          () => context.go('/team'),
-        ),
-        _item(
-          context,
-          Icons.inventory_2_outlined,
-          '${state.tenantInventory.where((i) => i.isLow).length} parts running low',
-          'Manage stock and parts usage',
-          () => context.go('/reports'),
-        ),
-        _item(
-          context,
-          Icons.event_repeat_outlined,
-          '${state.tenantAmc.where((a) => a.active).length} active AMC contracts',
-          'Review upcoming renewals',
-          () => context.go('/reports'),
-        ),
-      ],
-    ),
-  );
-  Widget _item(
-    BuildContext context,
-    IconData icon,
-    String title,
-    String subtitle,
-    VoidCallback tap,
-  ) => InkWell(
-    onTap: tap,
-    borderRadius: BorderRadius.circular(12),
-    child: Padding(
-      padding: const EdgeInsets.symmetric(vertical: 14),
-      child: Row(
-        children: [
-          Icon(icon, color: Theme.of(context).colorScheme.primary, size: 22),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(title, style: Theme.of(context).textTheme.titleMedium),
-                const SizedBox(height: 4),
-                Text(subtitle, style: Theme.of(context).textTheme.bodySmall),
-              ],
-            ),
-          ),
-          const Icon(Icons.chevron_right, size: 18),
-        ],
-      ),
-    ),
-  );
 }
